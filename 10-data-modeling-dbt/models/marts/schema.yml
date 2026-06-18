@@ -1,0 +1,47 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: >
+      Order-level fact table. Grain: one row per order.
+      Aggregates line items into order-level measures.
+      Excludes CANCELLED and REFUNDED orders.
+    columns:
+      - name: order_id
+        description: Unique order identifier
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: FK to dim_customers
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: gross_revenue
+        description: Sum of all line totals for the order
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+      - name: order_status
+        tests:
+          - accepted_values:
+              values: ['PENDING','CONFIRMED','SHIPPED','DELIVERED']
+      - name: order_value_tier
+        tests:
+          - accepted_values:
+              values: ['LOW','MEDIUM','HIGH']
+
+  - name: dim_customers
+    description: Customer dimension table with current attributes.
+    columns:
+      - name: customer_id
+        tests:
+          - unique
+          - not_null
+      - name: email
+        tests:
+          - unique
+          - not_null
